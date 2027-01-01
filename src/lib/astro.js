@@ -99,7 +99,11 @@ export function natalSunLon(birthDate, timeStr, city) {
 
 /* Yükselen burç — hassas yıldız zamanı + klasik ASC formülü */
 export function ascendant(birthDate, timeStr, city) {
-  const utc = yereldenUtc(birthDate, timeStr, city);
+  return signOf(yukselenBoylam(yereldenUtc(birthDate, timeStr, city), city));
+}
+
+/* Yükselen noktanın ekliptik boylamı (derece) */
+export function yukselenBoylam(utc, city) {
   const gast = SiderealTime(utc); // saat cinsinden
   const lst = norm(gast * 15 + city.lon) * D2R;
   const eps = 23.4367 * D2R;
@@ -108,7 +112,14 @@ export function ascendant(birthDate, timeStr, city) {
     Math.cos(lst),
     -(Math.sin(lst) * Math.cos(eps) + Math.tan(phi) * Math.sin(eps))
   ) / D2R;
-  return signOf(norm(a));
+  return norm(a);
+}
+
+/* Tepe noktası (MC) boylamı */
+export function tepeBoylam(utc, city) {
+  const lst = norm(SiderealTime(utc) * 15 + city.lon) * D2R;
+  const eps = 23.4367 * D2R;
+  return norm(Math.atan2(Math.sin(lst), Math.cos(lst) * Math.cos(eps)) / D2R);
 }
 
 export function foldTr(s) {
@@ -123,4 +134,10 @@ export function findCity(text) {
   const takma = Object.entries(TAKMA_ADLAR).find(([k]) => foldTr(k) === f);
   if (takma) f = foldTr(takma[1]);
   return CITIES.find((c) => foldTr(c.ad) === f) || null;
+}
+
+/* Takvim günü — cihazın yerel saatine göre (UTC değil: gün gece yarısı döner) */
+export function gunAnahtari(d) {
+  const iki = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${iki(d.getMonth() + 1)}-${iki(d.getDate())}`;
 }

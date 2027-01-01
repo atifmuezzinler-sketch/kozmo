@@ -1,11 +1,12 @@
 import React, { useState, useMemo, useEffect } from "react";
-import { Compass, Users } from "lucide-react";
+import { Compass, Orbit, Users } from "lucide-react";
 import { TR } from "./i18n/tr";
 import { findCity, natalSunLon, signOf, ascendant } from "./lib/astro";
 import { StarField, FontToggle } from "./components/Common";
 import Onboarding from "./components/Onboarding";
 import { WeatherBanner, SkyStrip } from "./components/Sky";
 import { PusulaView, UyumView } from "./components/Views";
+import HaritaView from "./components/Harita";
 
 const SAKLA = "kozmo_profil";
 
@@ -103,10 +104,14 @@ export default function App() {
 
           <WeatherBanner today={today} />
 
-          <div className="flex gap-2 mb-5">
+          <div className="flex gap-2 mb-5 flex-wrap">
             <button className={"kz-tab" + (mode === "pusula" ? " on" : "")}
               onClick={() => setMode("pusula")}>
               <Compass size={13} className="inline mr-1" /> {TR.modePusula}
+            </button>
+            <button className={"kz-tab" + (mode === "harita" ? " on" : "")}
+              onClick={() => setMode("harita")}>
+              <Orbit size={13} className="inline mr-1" /> {TR.modeHarita}
             </button>
             <button className={"kz-tab" + (mode === "uyum" ? " on" : "")}
               onClick={() => setMode("uyum")}>
@@ -114,10 +119,15 @@ export default function App() {
             </button>
           </div>
 
-          <SkyStrip today={today} />
-          {mode === "pusula"
-            ? <PusulaView profile={profile} today={today} firstReading={firstReading} onUyeOl={uyeOl} />
-            : <UyumView profile={profile} />}
+          {/* Haritam'da takvim gösterilmez: çark ilk ekranda görünsün */}
+          {mode !== "harita" && <SkyStrip today={today} />}
+          {mode === "pusula" && (
+            <PusulaView profile={profile} today={today} firstReading={firstReading} onUyeOl={uyeOl} />
+          )}
+          {mode === "harita" && (
+            <HaritaView profile={profile} onDuzenle={() => setDuzenle(true)} />
+          )}
+          {mode === "uyum" && <UyumView profile={profile} />}
 
           <p className="text-center text-xs kz-dim mt-8 mb-1">{TR.disclaimer}</p>
           <p className="text-center kz-dim mb-6" style={{ fontSize: 12 }}>{TR.privacyNote}</p>

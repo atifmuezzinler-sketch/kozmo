@@ -1,7 +1,7 @@
 import React, { useState, useMemo, useEffect } from "react";
 import { Home, Briefcase, Heart, Coins, Moon, Lock, Users, ArrowRight, Share2 } from "lucide-react";
 import { TR, GUN_KISA } from "../i18n/tr";
-import { EL_AD, natalSunLon, signOf } from "../lib/astro";
+import { EL_AD, natalSunLon, signOf, gunAnahtari } from "../lib/astro";
 import { mockEngine, mockSynastry, skorNasil, KATEGORILER } from "../lib/engine";
 import { gunlukOkuma, arkaPlandaHazirla, uyumOkumasi } from "../lib/kozmo-api";
 import { ScoreBar, DateField } from "./Common";
@@ -32,7 +32,7 @@ export function PusulaView({ profile, today, firstReading, onUyeOl }) {
      yalnızca "bugün görüldü" kaydını tutarız. Hatırlatma, uygulama kapalıyken
      tetiklenmeli — o da Seçenek 2'nin (sunucu push) işi. Bu kayıt, o güne
      hazırlık ve çift-hatırlatma önleme içindir. */
-  const bugunAnahtar = useMemo(() => today.toISOString().slice(0, 10), [today]);
+  const bugunAnahtar = useMemo(() => gunAnahtari(today), [today]);
   useEffect(() => {
     try {
       localStorage.setItem("kozmo_okuma_goruldu", bugunAnahtar);
@@ -174,8 +174,8 @@ export function PusulaView({ profile, today, firstReading, onUyeOl }) {
           fontFamily: "inherit", borderBottom: "1px dotted rgba(212,175,55,0.55)",
         }}>{TR.scoreHowQ}</button>
         {howOpen && (
-          <p className="text-xs kz-dim mt-2 kz-fade" style={{ lineHeight: 1.7 }}>
-            {skorNasil(profile, daily)}
+          <p className="text-xs kz-dim mt-2 kz-fade" style={{ lineHeight: 1.7, whiteSpace: "pre-line" }}>
+            {skorNasil(daily)}
           </p>
         )}
       </div>

@@ -6,6 +6,7 @@ import { mockEngine, mockSynastry, elRel } from "../src/lib/engine.js";
 import { natalSunLon, signOf, CITIES, ascendant } from "../src/lib/astro.js";
 import { MOODS, GLOSS } from "../src/content/metinler.js";
 import { TR } from "../src/i18n/tr.js";
+import * as HARITA_METIN from "../src/content/harita-metinleri.js";
 import { denetleGunluk, denetleSynastry, denetleCheckin, BANTLAR, ORTAK_YASAK } from "../src/lib/anayasa-denetim.js";
 
 const YESIL = "\x1b[32m", KIRMIZI = "\x1b[31m", SARI = "\x1b[33m", SIFIR = "\x1b[0m";
@@ -30,6 +31,16 @@ for (const [el, bd] of Object.entries(ornekler)) {
     const g = new Date(Date.UTC(2026, 6, 15 + i));
     const r = mockEngine(p, g);
     rapor(`${el} · gün ${i + 1}`,
+      denetleGunluk({ gunun_cumlesi: r.gunun_cumlesi, analiz: r.analiz, motto: r.motto, aura_notu: r.aura_notu }, r.skorlar, "yerel"));
+  }
+}
+
+/* 1b. Doğum saati ve yeri bilinen haritalar (evler ve açılar devrede) */
+for (const [el, bd] of Object.entries(ornekler)) {
+  const p = { birthDate: bd, time: "14:30", city: CITIES[0], sign: signOf(natalSunLon(bd)), rising: null };
+  for (let i = 0; i < 30; i++) {
+    const r = mockEngine(p, new Date(Date.UTC(2027, 0, 1 + i)));
+    rapor(`${el} · saatli gün ${i + 1}`,
       denetleGunluk({ gunun_cumlesi: r.gunun_cumlesi, analiz: r.analiz, motto: r.motto, aura_notu: r.aura_notu }, r.skorlar, "yerel"));
   }
 }
@@ -106,6 +117,7 @@ function statikTara(kaynak, ad) {
 }
 statikTara(TR, "TR");
 statikTara(GLOSS, "GLOSS");
+statikTara({ ...HARITA_METIN }, "HARITA");
 
 /* SONUÇ */
 console.log(`\n${"─".repeat(48)}`);

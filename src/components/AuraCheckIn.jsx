@@ -4,6 +4,7 @@ import { TR } from "../i18n/tr";
 import { GLOSS, MOODS } from "../content/metinler";
 import { auraKartiUret } from "../lib/aura-card";
 import { hashStr } from "../lib/engine";
+import { gunAnahtari } from "../lib/astro";
 import { checkinNotu } from "../lib/kozmo-api";
 import { Terim } from "./Common";
 
@@ -89,7 +90,7 @@ export function CheckIn({ today }) {
   const [rx, setRx] = useState(null);
   const [kriz, setKriz] = useState(false);
   const [yukleniyor, setYukleniyor] = useState(false);
-  const dayKey = useMemo(() => today.toISOString().slice(0, 10), [today]);
+  const dayKey = useMemo(() => gunAnahtari(today), [today]);
   return (
     <div className="kz-glass p-5 mb-5 kz-fade">
       <div className="kz-eyebrow mb-1 flex items-center gap-2">

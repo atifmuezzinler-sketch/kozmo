@@ -1,11 +1,13 @@
 import {
-  sunLon, moonLon, planetLon, isRetro, moonPhase, signOf, natalSunLon, EL_AD,
+  sunLon, moonLon, planetLon, isRetro, moonPhase, signOf, natalSunLon, EL_AD, gunAnahtari,
 } from "./astro.js";
 import {
   AURA_COLORS, AURA_PALET, AURA_ALAN_NOT, MOTTOS, GUNUN_CUMLESI, MOON_SENT, CAT_HIGH, CAT_RISKY,
 } from "../content/metinler.js";
+import { transitSkorlari } from "./transit.js";
 
 export const KATEGORILER = ["aile", "is", "ask", "para"];
+const ALAN_AD = { aile: "Aile", is: "İş", ask: "Aşk", para: "Para" };
 
 /* Tohumlu rastgelelik — aynı kullanıcı + aynı gün = aynı sonuç */
 export function hashStr(s) {
@@ -42,24 +44,14 @@ export function elRel(a, b) {
    arayüz tarafında tek satır bile değişmeyecek.
    ============================================================ */
 export function mockEngine(profile, date) {
-  const dayKey = date.toISOString().slice(0, 10);
+  const dayKey = gunAnahtari(date);
   const seed = hashStr(profile.birthDate + "|" + dayKey);
   const r = rng(seed);
   const natal = signOf(natalSunLon(profile.birthDate, profile.time, profile.city));
   const mSign = signOf(moonLon(date));
   const rel = elRel(natal.el, mSign.el);
-  const bonus = rel === "uyumlu" ? 9 : rel === "gergin" ? -7 : 0;
   const phase = moonPhase(date);
-  const vol =
-    Math.abs(180 - phase.e) < 30 || phase.e < 30 || phase.e > 330 ? 8 : 0;
-
-  const skorlar = {};
-  for (const k of KATEGORILER) {
-    skorlar[k] = {
-      sans: clamp(34 + r() * 52 + bonus),
-      risk: clamp(18 + r() * 52 + vol - bonus / 2),
-    };
-  }
+  const { skorlar, etkenler, saatli } = transitSkorlari(profile, date);
   const best = KATEGORILER.reduce((a, b) =>
     skorlar[a].sans >= skorlar[b].sans ? a : b);
   const risky = KATEGORILER.reduce((a, b) =>
@@ -118,7 +110,7 @@ export function mockEngine(profile, date) {
     motto,
     gunun_cumlesi: gununCumlesi,
     analiz,
-    meta: { natal, mSign, phase },
+    meta: { natal, mSign, phase, etkenler, saatli },
   };
 }
 
@@ -193,18 +185,22 @@ export function skyWeek(fromDate) {
   return out;
 }
 
-/* Skor gerekçesi — yalnızca gerçekten hesaplanan etkenleri söyler */
-export function skorNasil(profile, daily) {
-  const m = daily.meta.mSign;
-  const rel = elRel(profile.sign.el, m.el);
-  const e = daily.meta.phase.e;
-  const vol = Math.abs(180 - e) < 30 || e < 30 || e > 330;
-  const relTxt = {
-    uyumlu: "uyumlu bir elementte ilerliyor; bu, günün skorlarını yukarı esnetiyor",
-    gergin: "gerilimli bir elementte ilerliyor; bu, skorları temkinli tarafa çekiyor",
-    notr: "nötr bir konumda; belirleyici olan senin kişisel gün formülün",
-  };
-  return `Ay bugün ${m.ad} burcunda ve senin ${EL_AD[profile.sign.el]} doğanla ${relTxt[rel]}. ` +
-    (vol ? `${daily.meta.phase.ad} yakınlığı gün içi dalgalanmayı artırıyor. ` : "") +
-    "Skorlar, doğum tarihin ve günün tarihinden üretilen bir gün formülüne dayanır; Ay'ın burcu sonucu biraz yukarı ya da aşağı çeker. Skorlar henüz doğum haritanın tamamını hesaba katmaz.";
+/* Skor gerekçesi — hesapta gerçekten en ağır basan etkenleri yazar */
+export function skorNasil(daily) {
+  const { etkenler, saatli } = daily.meta;
+  const satirlar = [];
+  for (const k of KATEGORILER) {
+    const e = etkenler.find((x) => x.alan === k);
+    if (!e) continue;
+    const yon = e.pay > 0 ? "destekliyor" : "zorluyor";
+    satirlar.push(e.ev
+      ? `${ALAN_AD[k]}: gökteki ${e.t}, haritanın ${e.ev}. evinde · ${yon}`
+      : `${ALAN_AD[k]}: gökteki ${e.t} – haritandaki ${e.n}, ${e.aci.toLocaleLowerCase("tr-TR")} · ${yon}`);
+  }
+  return [
+    "Skorlar, gökyüzündeki gezegenlerin doğum haritanla o gün yaptığı açılardan hesaplanır.",
+    satirlar.length ? "Bugün en ağır basanlar:\n" + satirlar.join("\n") : "",
+    saatli ? "" : "Doğum saatin ve yerin tam olmadığı için yükselen, evler ve Ay hesaba katılmadı.",
+    "Gezegen konumları astronomik hesaptır; hayatına etkisi astrolojinin yorumudur.",
+  ].filter(Boolean).join("\n\n");
 }

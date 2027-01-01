@@ -17,12 +17,11 @@
 
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config";
 import { mockEngine } from "./engine";
-import { signOf, moonLon, moonPhase, sunLon, isRetro, natalSunLon } from "./astro";
+import { signOf, moonLon, moonPhase, sunLon, isRetro, natalSunLon, gunAnahtari } from "./astro";
 
 const DEPO = "kozmo_icerik";
 const SAKLAMA_GUN = 3; // bugün + yarın + bir gün tolerans
 
-const gunAnahtari = (d) => d.toISOString().slice(0, 10);
 const yarin = (d) => new Date(d.getTime() + 86400000);
 
 /* ---------- ÖNBELLEK ---------- */
