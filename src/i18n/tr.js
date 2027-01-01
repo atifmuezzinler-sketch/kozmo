@@ -13,7 +13,7 @@ export const TR = {
   fYear: "Yıl",
   fPlace: "Doğum yerin",
   fPlacePh: "Şehir yaz…",
-  fPlaceHint: "Yükselen hesabı için şehri tanımamız gerekiyor; yayın sürümünde tüm dünya şehirleri desteklenecek.",
+  fPlaceHint: "Bu yeri listede bulamadık. Yükselen burcun için listedeki en yakın şehri seçebilirsin.",
   fTime: "Doğum saatin",
   fTimeHint: "Saatini biliyorsan yükselen burcunu da hesaplarız.",
   fRequired: "zorunlu",
@@ -22,6 +22,11 @@ export const TR = {
   risingSign: "Yükselenin",
   cuspNote: "Bir burç sınırı gününde doğdun: bu tarihlerde burç, yıla ve saate göre değişebilir. Senin doğum anında Güneş",
   cuspNote2: "burcundaydı.",
+  cuspNoteTahmini: "Bir burç sınırı gününde doğdun. Kesin sonuç için doğum saatini ve yerini gir; şimdilik öğle vaktine göre Güneş",
+  iptal: "Vazgeç",
+  ctaGuncelle: "Değişiklikleri kaydet",
+  sil: "Bilgilerimi bu cihazdan sil",
+  silOnay: "Kayıtlı doğum bilgilerin bu cihazdan silinsin mi? Bu işlem geri alınamaz.",
   ctaStart: "İlk okumamı hazırla",
   ctaSaveStart: "Bilgilerimi kaydet ve başla",
   ctaJustLook: "Sadece bugüne bakayım",
@@ -90,7 +95,6 @@ export const TR = {
   moonIn: "Ay",
   disclaimer: "Kozmo eğlence ve ilham amaçlıdır; tıbbi, hukuki veya finansal tavsiye değildir.",
   privacyNote: "Doğum bilgilerin yalnızca bu cihazda saklanır.",
-  dstNote: "Yükselen hesabında yaz/kış saati farkları henüz yaklaşıktır.",
   edit: "Bilgilerimi değiştir",
 };
 

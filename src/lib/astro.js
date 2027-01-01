@@ -1,6 +1,9 @@
 import {
   SunPosition, EclipticGeoMoon, GeoVector, Ecliptic, SiderealTime, Body,
 } from "astronomy-engine";
+import { CITIES, TAKMA_ADLAR } from "./sehirler.js";
+
+export { CITIES };
 
 /* Burç verisi */
 export const SIGNS = [
@@ -62,20 +65,41 @@ export function moonPhase(date) {
   return { ad: "Yeni Ay", ikon: "🌑", e };
 }
 
-/* Doğum anındaki Güneş boylamı */
-export function natalSunLon(birthDate) {
-  const d = new Date(birthDate + "T12:00:00Z");
+/* Verilen anda o saat diliminin UTC'den farkı (dakika) — yaz/kış saati dahil */
+function ofsetDk(an, tz) {
+  const p = {};
+  for (const x of new Intl.DateTimeFormat("en-US", {
+    timeZone: tz, hourCycle: "h23", year: "numeric", month: "numeric",
+    day: "numeric", hour: "numeric", minute: "numeric", second: "numeric",
+  }).formatToParts(new Date(an))) p[x.type] = Number(x.value);
+  return Math.round(
+    (Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) - an) / 60000
+  );
+}
+
+/* Doğum yerinin duvar saatini UTC anına çevirir; o TARİHTE geçerli olan
+   saat farkı kullanılır (ör. Türkiye 2016 öncesi kışın UTC+2). */
+export function yereldenUtc(birthDate, timeStr, city) {
+  const [y, m, g] = birthDate.split("-").map(Number);
+  const [hh, mm] = timeStr.split(":").map(Number);
+  const duvar = Date.UTC(y, m - 1, g, hh, mm);
+  const tahmin = duvar - ofsetDk(duvar, city.tz) * 60000;
+  return new Date(duvar - ofsetDk(tahmin, city.tz) * 60000);
+}
+
+/* Doğum anındaki Güneş boylamı. Saat ve yer biliniyorsa gerçek doğum anı,
+   bilinmiyorsa öğle (UTC) esas alınır. */
+export function natalSunLon(birthDate, timeStr, city) {
+  const d = timeStr && city
+    ? yereldenUtc(birthDate, timeStr, city)
+    : new Date(birthDate + "T12:00:00Z");
   if (isNaN(d.getTime())) return 0; // geçersiz tarih güvenlik kalkanı
   return sunLon(d);
 }
 
-/* Yükselen burç — hassas yıldız zamanı + klasik ASC formülü
-   Not: saat dilimi şehir tablosundan sabittir; yaz/kış saati (DST)
-   farkları henüz yaklaşıktır ve yayın öncesi iyileştirilecektir. */
+/* Yükselen burç — hassas yıldız zamanı + klasik ASC formülü */
 export function ascendant(birthDate, timeStr, city) {
-  const [y, m, g] = birthDate.split("-").map(Number);
-  const [hh, mm] = timeStr.split(":").map(Number);
-  const utc = new Date(Date.UTC(y, m - 1, g, hh - city.tz, mm));
+  const utc = yereldenUtc(birthDate, timeStr, city);
   const gast = SiderealTime(utc); // saat cinsinden
   const lst = norm(gast * 15 + city.lon) * D2R;
   const eps = 23.4367 * D2R;
@@ -87,36 +111,6 @@ export function ascendant(birthDate, timeStr, city) {
   return signOf(norm(a));
 }
 
-/* Şehir veritabanı — yayın sürümünde konum servisiyle genişleyecek */
-export const CITIES = [
-  { ad: "Lefkoşa", lat: 35.19, lon: 33.36, tz: 2 },
-  { ad: "Girne", lat: 35.34, lon: 33.32, tz: 2 },
-  { ad: "Gazimağusa", lat: 35.12, lon: 33.94, tz: 2 },
-  { ad: "Güzelyurt", lat: 35.2, lon: 32.99, tz: 2 },
-  { ad: "İskele", lat: 35.29, lon: 33.89, tz: 2 },
-  { ad: "Lefke", lat: 35.11, lon: 32.85, tz: 2 },
-  { ad: "İstanbul", lat: 41.01, lon: 28.98, tz: 3 },
-  { ad: "Ankara", lat: 39.93, lon: 32.86, tz: 3 },
-  { ad: "İzmir", lat: 38.42, lon: 27.14, tz: 3 },
-  { ad: "Bursa", lat: 40.19, lon: 29.06, tz: 3 },
-  { ad: "Antalya", lat: 36.9, lon: 30.7, tz: 3 },
-  { ad: "Adana", lat: 37.0, lon: 35.32, tz: 3 },
-  { ad: "Konya", lat: 37.87, lon: 32.48, tz: 3 },
-  { ad: "Gaziantep", lat: 37.07, lon: 37.38, tz: 3 },
-  { ad: "Mersin", lat: 36.81, lon: 34.63, tz: 3 },
-  { ad: "Kayseri", lat: 38.72, lon: 35.49, tz: 3 },
-  { ad: "Eskişehir", lat: 39.78, lon: 30.52, tz: 3 },
-  { ad: "Samsun", lat: 41.29, lon: 36.33, tz: 3 },
-  { ad: "Trabzon", lat: 41.0, lon: 39.72, tz: 3 },
-  { ad: "Diyarbakır", lat: 37.91, lon: 40.24, tz: 3 },
-  { ad: "Londra", lat: 51.51, lon: -0.13, tz: 0 },
-  { ad: "Paris", lat: 48.86, lon: 2.35, tz: 1 },
-  { ad: "Berlin", lat: 52.52, lon: 13.4, tz: 1 },
-  { ad: "Amsterdam", lat: 52.37, lon: 4.9, tz: 1 },
-  { ad: "New York", lat: 40.71, lon: -74.01, tz: -5 },
-  { ad: "Dubai", lat: 25.2, lon: 55.27, tz: 4 },
-];
-
 export function foldTr(s) {
   return s.trim().toLocaleLowerCase("tr-TR")
     .replace(/ı/g, "i").replace(/ş/g, "s").replace(/ğ/g, "g")
@@ -125,6 +119,8 @@ export function foldTr(s) {
 }
 export function findCity(text) {
   if (!text) return null;
-  const f = foldTr(text);
+  let f = foldTr(text);
+  const takma = Object.entries(TAKMA_ADLAR).find(([k]) => foldTr(k) === f);
+  if (takma) f = foldTr(takma[1]);
   return CITIES.find((c) => foldTr(c.ad) === f) || null;
 }

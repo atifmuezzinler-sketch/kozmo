@@ -45,7 +45,7 @@ export function mockEngine(profile, date) {
   const dayKey = date.toISOString().slice(0, 10);
   const seed = hashStr(profile.birthDate + "|" + dayKey);
   const r = rng(seed);
-  const natal = signOf(natalSunLon(profile.birthDate));
+  const natal = signOf(natalSunLon(profile.birthDate, profile.time, profile.city));
   const mSign = signOf(moonLon(date));
   const rel = elRel(natal.el, mSign.el);
   const bonus = rel === "uyumlu" ? 9 : rel === "gergin" ? -7 : 0;
@@ -90,10 +90,10 @@ export function mockEngine(profile, date) {
   const cumleIdx = rot("cumle", havuz.length, asalAdim);
 
   const yukselen = profile.rising
-    ? ` Yükselenin ${profile.rising.ad}; dış dünyaya açılan kapın bugün ${EL_AD[profile.rising.el].toLowerCase()} elementinden geçiyor.`
+    ? ` Yükselenin ${profile.rising.ad}; dış dünyaya açılan kapın bugün ${EL_AD[profile.rising.el].toLocaleLowerCase("tr-TR")} elementinden geçiyor.`
     : "";
   const analiz =
-    `Güneş'in ${natal.ad} doğası bugün ${phase.ad.toLowerCase()} evresiyle buluşuyor; Ay ise ${mSign.ad} burcunda ilerliyor. ` +
+    `Güneş'in ${natal.ad} doğası bugün ${phase.ad.toLocaleLowerCase("tr-TR")} evresiyle buluşuyor; Ay ise ${mSign.ad} burcunda ilerliyor. ` +
     sec(r, MOON_SENT[rel]) + yukselen + " " +
     sec(r, CAT_HIGH[best]) + " " + sec(r, CAT_RISKY[risky]);
 
@@ -123,7 +123,7 @@ export function mockEngine(profile, date) {
 }
 
 export function mockSynastry(pA, pB, relType) {
-  const sA = signOf(natalSunLon(pA.birthDate));
+  const sA = signOf(natalSunLon(pA.birthDate, pA.time, pA.city));
   const sB = signOf(natalSunLon(pB.birthDate));
   const rel = elRel(sA.el, sB.el);
   const base = rel === "uyumlu" ? 78 : rel === "gergin" ? 52 : 64;
@@ -132,25 +132,30 @@ export function mockSynastry(pA, pB, relType) {
   for (const k of KATEGORILER) skorlar[k] = clamp(base - 10 + r() * 24);
   const genel = clamp(base - 4 + r() * 12);
 
+  /* [yalın, yönelme, bulunma, belirtme, tamlayan] — ek birleştirmek
+     "dostluknı" gibi hatalar ürettiği için biçimler açık yazılır. */
   const RELTXT = {
-    partner: "romantik bağ", arkadas: "dostluk",
-    aile: "aile bağı", is: "iş birliği",
+    partner: ["romantik bağ", "romantik bağa", "romantik bağda", "romantik bağı", "romantik bağın"],
+    arkadas: ["dostluk", "dostluğa", "dostlukta", "dostluğu", "dostluğun"],
+    aile: ["aile bağı", "aile bağına", "aile bağında", "aile bağını", "aile bağının"],
+    is: ["iş birliği", "iş birliğine", "iş birliğinde", "iş birliğini", "iş birliğinin"],
   };
+  const [yalin, yonelme, bulunma, belirtme, tamlayan] = RELTXT[relType];
   const RELDICT = {
     uyumlu: [
-      `${sA.ad} ile ${sB.ad}, ${EL_AD[sA.el]} ve ${EL_AD[sB.el]} elementlerinin doğal ittifakında buluşuyor. Bu ${RELTXT[relType]}, birbirini tamamlayan iki ritim gibi: biri tempo tutuyor, diğeri melodiyi taşıyor.`,
-      `${sA.ad} ve ${sB.ad} arasında akış kolay; ${EL_AD[sA.el]} ile ${EL_AD[sB.el]} birbirini itmiyor, besliyor. Bu ${RELTXT[relType]}, çoğu çiftin emekle kurduğu uyumu doğuştan taşıyor.`,
-      `${sA.ad} ile ${sB.ad}, aynı frekansı yakalayan iki farklı ses gibi. ${EL_AD[sA.el]} ve ${EL_AD[sB.el]} elementleri bu ${RELTXT[relType]}na doğal bir rahatlık veriyor; anlaşmak için çabalamak gerekmiyor.`,
+      `${sA.ad} ile ${sB.ad}, ${EL_AD[sA.el]} ve ${EL_AD[sB.el]} elementlerinin doğal ittifakında buluşuyor. Bu ${yalin}, birbirini tamamlayan iki ritim gibi: biri tempo tutuyor, diğeri melodiyi taşıyor.`,
+      `${sA.ad} ve ${sB.ad} arasında akış kolay; ${EL_AD[sA.el]} ile ${EL_AD[sB.el]} birbirini itmiyor, besliyor. Bu ${yalin}, çoğu ikilinin emekle kurduğu uyumu doğuştan taşıyor.`,
+      `${sA.ad} ile ${sB.ad}, aynı frekansı yakalayan iki farklı ses gibi. ${EL_AD[sA.el]} ve ${EL_AD[sB.el]} elementleri bu ${yonelme} doğal bir rahatlık veriyor; anlaşmak için çabalamak gerekmiyor.`,
     ],
     gergin: [
-      `${sA.ad} ile ${sB.ad}, ${EL_AD[sA.el]} ve ${EL_AD[sB.el]} elementlerinin klasik geriliminde. Bu ${RELTXT[relType]} kolay değil ama sığ da değil: sürtünme, doğru yönetilirse cila görevi görür.`,
-      `${sA.ad} ve ${sB.ad} farklı hızlarda ilerliyor; ${EL_AD[sA.el]} ile ${EL_AD[sB.el]} ilk bakışta zıt görünür. Ama bu ${RELTXT[relType]}nda fark, doğru bakınca zenginliğe dönüşür.`,
-      `${sA.ad} ile ${sB.ad} birbirine kolay teslim olmaz; ${EL_AD[sA.el]} ve ${EL_AD[sB.el]} birbirini zorlar. Bu ${RELTXT[relType]}, konfor değil ama gelişim vaat eder — birbirini büyüten türden.`,
+      `${sA.ad} ile ${sB.ad}, ${EL_AD[sA.el]} ve ${EL_AD[sB.el]} elementlerinin klasik geriliminde. Bu ${yalin} kolay değil ama sığ da değil: sürtünme, doğru yönetilirse cila görevi görür.`,
+      `${sA.ad} ve ${sB.ad} farklı hızlarda ilerliyor; ${EL_AD[sA.el]} ile ${EL_AD[sB.el]} ilk bakışta zıt görünür. Ama bu ${bulunma} fark, doğru bakınca zenginliğe dönüşür.`,
+      `${sA.ad} ile ${sB.ad} birbirine kolay teslim olmaz; ${EL_AD[sA.el]} ve ${EL_AD[sB.el]} birbirini zorlar. Bu ${yalin}, konfor değil ama gelişim vaat eder — birbirini büyüten türden.`,
     ],
     notr: [
-      `${sA.ad} ile ${sB.ad} arasında ne otomatik uyum ne kalıcı gerilim var; bu ${RELTXT[relType]} büyük ölçüde emeğe yazılmış bir hikâye. Gökyüzü burada kalemi size bırakıyor.`,
-      `${sA.ad} ve ${sB.ad} için gökyüzü net bir yön çizmiyor; ${EL_AD[sA.el]} ile ${EL_AD[sB.el]} ne çeker ne iter. Bu ${RELTXT[relType]}nı belirleyecek olan yıldızlar değil, sizin emeğiniz.`,
-      `${sA.ad} ile ${sB.ad} arasında hikâye henüz yazılmamış; ${EL_AD[sA.el]} ve ${EL_AD[sB.el]} size boş bir sayfa bırakıyor. Bu ${RELTXT[relType]}nın rengi, ikinizin katacağı emekle belirlenecek.`,
+      `${sA.ad} ile ${sB.ad} arasında ne otomatik uyum ne kalıcı gerilim var; bu ${yalin} büyük ölçüde emeğe yazılmış bir hikâye. Gökyüzü burada kalemi size bırakıyor.`,
+      `${sA.ad} ve ${sB.ad} için gökyüzü net bir yön çizmiyor; ${EL_AD[sA.el]} ile ${EL_AD[sB.el]} ne çeker ne iter. Bu ${belirtme} belirleyecek olan yıldızlar değil, sizin emeğiniz.`,
+      `${sA.ad} ile ${sB.ad} arasında hikâye henüz yazılmamış; ${EL_AD[sA.el]} ve ${EL_AD[sB.el]} size boş bir sayfa bırakıyor. Bu ${tamlayan} rengi, ikinizin katacağı emekle belirlenecek.`,
     ],
   };
   const relIdx = hashStr(pA.birthDate + pB.birthDate + relType) % 3;
@@ -158,14 +163,15 @@ export function mockSynastry(pA, pB, relType) {
 }
 
 /* 7 günlük gökyüzü olayları — yapılandırılmış
-   Olay tespiti: her gün, BİR ÖNCEKİ güne göre değişim kontrol edilir ve
-   olay değişimin gerçekleştiği güne yazılır. (Önceki sürümde olay bir gün
-   erken gösteriliyordu.) */
+   Olay tespiti: her takvim gününün başı (00:00) ile sonu karşılaştırılır;
+   böylece olay, kullanıcının saatine göre gerçekleştiği güne yazılır. */
 export function skyWeek(fromDate) {
   const out = [];
+  const gunBasi = (i) =>
+    new Date(fromDate.getFullYear(), fromDate.getMonth(), fromDate.getDate() + i);
   for (let i = 0; i < 7; i++) {
-    const d = new Date(fromDate.getTime() + i * 86400000);
-    const dOnce = new Date(d.getTime() - 86400000);
+    const dOnce = gunBasi(i); // günün başı
+    const d = gunBasi(i + 1); // günün sonu
     const ev = [];
     const p0 = moonPhase(dOnce).e, p1 = moonPhase(d).e;
     if (p0 < 180 && p1 >= 180)
@@ -182,7 +188,7 @@ export function skyWeek(fromDate) {
       ev.push({ ikon: "♀", metin: `Venüs ${signOf(planetLon("venus", d)).ad} burcuna geçiyor`, not: "aşk göstergeleri hareketleniyor" });
     if (signOf(planetLon("mars", dOnce)).ad !== signOf(planetLon("mars", d)).ad)
       ev.push({ ikon: "♂", metin: `Mars ${signOf(planetLon("mars", d)).ad} burcuna geçiyor`, not: "enerji ve hız göstergeleri değişiyor" });
-    out.push({ d, ev });
+    out.push({ d: dOnce, ev });
   }
   return out;
 }
@@ -195,10 +201,10 @@ export function skorNasil(profile, daily) {
   const vol = Math.abs(180 - e) < 30 || e < 30 || e > 330;
   const relTxt = {
     uyumlu: "uyumlu bir elementte ilerliyor; bu, günün skorlarını yukarı esnetiyor",
-    gergin: "gergin bir açıda; bu, skorları temkinli tarafa çekiyor",
+    gergin: "gerilimli bir elementte ilerliyor; bu, skorları temkinli tarafa çekiyor",
     notr: "nötr bir konumda; belirleyici olan senin kişisel gün formülün",
   };
   return `Ay bugün ${m.ad} burcunda ve senin ${EL_AD[profile.sign.el]} doğanla ${relTxt[rel]}. ` +
     (vol ? `${daily.meta.phase.ad} yakınlığı gün içi dalgalanmayı artırıyor. ` : "") +
-    "Skorlar, doğum tarihin ile günün gerçek gökyüzü konumlarını birleştiren kişisel gün formülünden türetilir; yorum katmanı geliştirme aşamasındadır.";
+    "Skorlar, doğum tarihin ve günün tarihinden üretilen bir gün formülüne dayanır; Ay'ın burcu sonucu biraz yukarı ya da aşağı çeker. Skorlar henüz doğum haritanın tamamını hesaba katmaz.";
 }

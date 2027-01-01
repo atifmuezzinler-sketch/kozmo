@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useEffect } from "react";
 import { Compass, Users } from "lucide-react";
 import { TR } from "./i18n/tr";
+import { findCity, natalSunLon, signOf, ascendant } from "./lib/astro";
 import { StarField, FontToggle } from "./components/Common";
 import Onboarding from "./components/Onboarding";
 import { WeatherBanner, SkyStrip } from "./components/Sky";
@@ -8,17 +9,27 @@ import { PusulaView, UyumView } from "./components/Views";
 
 const SAKLA = "kozmo_profil";
 
+/* Kayıtlı profildeki hesaplanmış alanları güncel hesapla yeniler: eski
+   sürümde kaydedilen yükselen (sabit saat farkı) yanlış olabilir. */
+function tazele(p) {
+  const city = findCity(p.cityName);
+  const rising = p.time && city ? ascendant(p.birthDate, p.time, city) : null;
+  const sign = signOf(natalSunLon(p.birthDate, p.time, city));
+  return { ...p, city, rising, sign };
+}
+
 export default function App() {
   const [profile, setProfile] = useState(() => {
     try {
       const p = JSON.parse(localStorage.getItem(SAKLA));
       // Yapı doğrulaması: eksik/eski format profili reddet (güncelleme sonrası çökme kalkanı)
-      if (p && p.birthDate && p.sign && p.sign.sembol && p.sign.el) return p;
+      if (p && p.birthDate && p.sign && p.sign.sembol && p.sign.el) return tazele(p);
       return null;
     } catch { return null; }
   });
   const [mode, setMode] = useState("pusula");
   const [firstReading, setFirstReading] = useState(!profile);
+  const [duzenle, setDuzenle] = useState(false);
   const today = useMemo(() => new Date(), []);
 
   useEffect(() => {
@@ -27,6 +38,7 @@ export default function App() {
 
   const kaydet = (p) => {
     setProfile(p);
+    setDuzenle(false);
     setFirstReading(true);
     // Yalnızca üye olan cihaza kaydedilir; "sadece bakayım" diyen geçicidir.
     if (p.uye) {
@@ -43,18 +55,25 @@ export default function App() {
     setProfile(uyeProfil);
     try { localStorage.setItem(SAKLA, JSON.stringify(uyeProfil)); } catch { /* özel mod */ }
   };
-  const sifirla = () => {
+  /* Silme yalnızca düzenleme ekranından, onayla yapılır. */
+  const sil = () => {
+    if (!window.confirm(TR.silOnay)) return;
     setProfile(null);
+    setDuzenle(false);
     setFirstReading(true);
     setMode("pusula");
-    try { localStorage.removeItem(SAKLA); } catch { /* özel mod */ }
+    try {
+      localStorage.removeItem(SAKLA);
+      localStorage.removeItem("kozmo_icerik"); // bu profile üretilmiş metinler
+    } catch { /* özel mod */ }
   };
 
   return (
     <div className="kz-root relative" lang="tr">
       <StarField />
-      {!profile ? (
-        <Onboarding onDone={kaydet} />
+      {!profile || duzenle ? (
+        <Onboarding onDone={kaydet} initial={profile}
+          onCancel={() => setDuzenle(false)} onSil={sil} />
       ) : (
         <div className="max-w-2xl mx-auto px-4 py-8 relative" style={{ zIndex: 1 }}>
           <div className="flex items-center justify-between mb-5 gap-2 flex-wrap">
@@ -76,7 +95,7 @@ export default function App() {
                 </button>
               )}
               <button className="kz-chip" style={{ fontSize: 11, padding: "4px 10px" }}
-                onClick={sifirla}>
+                onClick={() => setDuzenle(true)}>
                 {TR.edit}
               </button>
             </div>
@@ -101,8 +120,7 @@ export default function App() {
             : <UyumView profile={profile} />}
 
           <p className="text-center text-xs kz-dim mt-8 mb-1">{TR.disclaimer}</p>
-          <p className="text-center kz-dim mb-1" style={{ fontSize: 12 }}>{TR.privacyNote}</p>
-          <p className="text-center kz-dim mb-6" style={{ fontSize: 12 }}>{TR.dstNote}</p>
+          <p className="text-center kz-dim mb-6" style={{ fontSize: 12 }}>{TR.privacyNote}</p>
         </div>
       )}
     </div>

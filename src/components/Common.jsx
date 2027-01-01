@@ -80,10 +80,11 @@ export function ScoreBar({ label, value, gold }) {
 }
 
 /* Klavye dostu üç parçalı tarih girişi */
-export function DateField({ onChange }) {
-  const [d, setD] = useState("");
-  const [m, setM] = useState("");
-  const [y, setY] = useState("");
+export function DateField({ value, onChange }) {
+  const [ilkY = "", ilkM = "", ilkD = ""] = (value || "").split("-");
+  const [d, setD] = useState(ilkD ? String(Number(ilkD)) : "");
+  const [m, setM] = useState(ilkM ? String(Number(ilkM)) : "");
+  const [y, setY] = useState(ilkY);
   useEffect(() => {
     if (d && m && y.length === 4) {
       const dd = String(d).padStart(2, "0");
